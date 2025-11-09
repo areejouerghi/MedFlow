@@ -1,0 +1,105 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Clinic {
+  id        String    @id @default(uuid())
+  name      String
+  tenantId  String    @unique
+  createdAt DateTime  @default(now())
+  color     String? 
+  logo      String?
+  users     User[]
+  patients  Patient[]
+  services  Service[]
+}
+
+
+
+model User {
+  id        String  @id @default(uuid())
+  tenantId  String? 
+  clinic    Clinic? @relation(fields: [tenantId], references: [tenantId])
+  email     String  @unique
+  name      String?
+  role      Role    @default(RECEPTIONIST)
+  password  String
+  createdAt DateTime @default(now())
+  visitsAsDoctor Visit[]
+}
+
+
+enum Role {
+  ADMIN
+  DOCTOR
+  RECEPTIONIST
+  PATIENT
+}
+
+model Patient {
+  id        String    @id @default(uuid())
+  clinicId  String
+  clinic    Clinic    @relation(fields: [clinicId], references: [id])
+  firstName String
+  lastName  String
+  birthDate DateTime?
+  phone     String?
+  email     String?
+  createdAt DateTime  @default(now())
+  visits    Visit[]
+}
+
+model Visit {
+  id           String        @id @default(uuid())
+  patientId    String
+  patient      Patient       @relation(fields: [patientId], references: [id])
+  doctorId     String?
+  doctor       User?         @relation(fields: [doctorId], references: [id])
+  scheduledAt  DateTime
+  status       VisitStatus   @default(SCHEDULED)
+  notes        String?
+  prescription Prescription?
+  invoice      Invoice?
+  createdAt    DateTime      @default(now())
+}
+
+enum VisitStatus {
+  SCHEDULED
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+model Prescription {
+  id        String   @id @default(uuid())
+  visitId   String   @unique
+  visit     Visit    @relation(fields: [visitId], references: [id])
+  content   String
+  pdfUrl    String?
+  createdAt DateTime @default(now())
+}
+
+model Invoice {
+  id             String   @id @default(uuid())
+  visitId        String?  @unique // ✅ rendu unique pour relation 1-1
+  visit          Visit?   @relation(fields: [visitId], references: [id])
+  amountCents    Int
+  currency       String   @default("USD")
+  paid           Boolean  @default(false)
+  stripeChargeId String?
+  createdAt      DateTime @default(now())
+}
+
+model Service {
+  id         String @id @default(uuid())
+  clinicId   String
+  clinic     Clinic @relation(fields: [clinicId], references: [id])
+  name       String
+  duration   Int // minutes
+  priceCents Int
+}

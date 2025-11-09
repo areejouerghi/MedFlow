@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE `clinic` ADD COLUMN `color` VARCHAR(191) NULL,
+    ADD COLUMN `logo` VARCHAR(191) NULL;
